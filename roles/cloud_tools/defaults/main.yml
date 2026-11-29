@@ -44,11 +44,13 @@ yajsv: false
 k8s_version: "1.33"
 # latest version or pinned version
 # age_version: "1.3.2"
+# argocd_version: "3.6.3"
 # calicoctl_version: "3.33.0"
 # clairctl_version: "1.2.8"
 # helm_version: "4.3.2"
 # ksops_version: "4.5.1"
 # kubelogin_version: "v1.36.4"
+# k9s_version: "0.51.0"
 # longhornctl_version: "1.13.0"
 # oc_version: "4.22.18"
 ocmirror_version: "5.0.1"

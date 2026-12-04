@@ -10,4 +10,11 @@
   ansible.builtin.package:
     name: "{{ app }}"
     state: present
-  when: s3cmd == true
+  when: s3cmd | default(false) | bool
+
+- name: Remove {{ app_name }}
+  ansible.builtin.package:
+    name: "{{ app }}"
+    state: absent
+  when: not (s3cmd | default(false) | bool)
+  

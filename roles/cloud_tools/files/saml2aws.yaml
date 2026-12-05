@@ -1,6 +1,6 @@
 # Login and retrieve AWS temporary credentials using a SAML IDP
 ---
-- name: Package Variable Setting
+- name: SAML to AWS Variable Setting
   ansible.builtin.set_fact:
     app: "saml2aws"
     app_name: "SAML to AWS"

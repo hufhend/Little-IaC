@@ -1,8 +1,4 @@
 ---
-- name: Package Variable Setting
-  ansible.builtin.set_fact:
-    KUBECONFIG: "/home/{{ user_ansible }}/.kube/config"
-
 - name: Installation and setup of cloud management utilities
   block:
     # Common packages - distro agnostic
@@ -17,7 +13,7 @@
           - telnet
           - wget
           - yq
-        state: latest
+        state: present
 
     # Distro specific includes
     - name: Include RedHat specific tasks
@@ -39,15 +35,20 @@
     - name: Check if binenv exists
       ansible.builtin.stat:
         path: /usr/local/bin/binenv
-      register: binenv_stat
+      register: cloud_tools_binenv_stat
 
     - name: Upgrade all binenv distributions
+      when: cloud_tools_binenv_stat.stat.exists
       block:
         - name: Update software distributions
           ansible.builtin.command: /usr/local/bin/binenv update
+          register: cloud_tools_binenv_update
+          changed_when: cloud_tools_binenv_update.stdout is search('updated')
+
         - name: Upgrade binenv distributions
           ansible.builtin.command: /usr/local/bin/binenv upgrade
-      when: binenv_stat.stat.exists
+          register: cloud_tools_binenv_upgrade
+          changed_when: cloud_tools_binenv_upgrade.stdout is search('updated')
 
     # Install all tools from files/*.yaml
     - name: Install other software from includes
@@ -91,4 +92,4 @@
         mode: '0755'
         owner: "{{ user_ansible }}"
         group: "{{ user_ansible }}"
-      when: k8s_login
+      when: k8s_login | default(false) | bool

@@ -83,3 +83,12 @@
             mode: '0755'
             owner: "{{ user_ansible }}"
             group: "{{ user_ansible }}"
+
+    - name: Deploy K8s login script
+      ansible.builtin.copy:
+        src: files/login-k8s.sh
+        dest: "/usr/local/bin/k8s-login"
+        mode: '0755'
+        owner: "{{ user_ansible }}"
+        group: "{{ user_ansible }}"
+      when: k8s_login

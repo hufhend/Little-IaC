@@ -1,25 +1,40 @@
 ---
 - name: Update CA trust
-  command: update-ca-trust
+  ansible.builtin.command: update-ca-trust
   changed_when: false
   listen: "update-ca-trust"
   notify: restart-docker
 
 - name: Update CA certificates
-  command: update-ca-certificates
+  ansible.builtin.command: update-ca-certificates
   changed_when: false
   listen: "update-ca-certificates"
   notify: restart-docker
 
 - name: Restart Docker
-  service:
+  ansible.builtin.service:
     name: docker
     state: restarted
   when: "'docker' in ansible_facts.services"
   listen: "restart-docker"
 
 - name: Restart SSSD
-  systemd:
+  ansible.builtin.systemd:
     name: sssd
     state: restarted
-    daemon_reload: yes
+    daemon_reload: true
+
+- name: Summary of deployed aliases
+  ansible.builtin.debug:
+    msg:
+      - "✅ Aliases deployed to {{ env_settings_target_users | length }} users"
+      - "   Location: ~/.bash_aliases_ocp"
+      - "   New users will get aliases from /etc/skel"
+      - "   Run 'source ~/.bashrc' or log out/in to activate"
+
+- name: Summary of deployed Starship config
+  ansible.builtin.debug:
+    msg:
+      - "✅ Starship config deployed to {{ env_settings_target_users | length }} users"
+      - "   Location: ~/.config/starship.toml"
+      - "   New users will get config from /etc/skel"

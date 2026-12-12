@@ -2,49 +2,64 @@
 - name: Include user profile vars
   ansible.builtin.include_vars: main.yml
 
+# ==============================================================================
+# GLOBAL: User discovery (shared by all deployment blocks)
+# ==============================================================================
+- name: Get list of home directories
+  ansible.builtin.find:
+    paths: /home
+    file_type: directory
+    hidden: false
+  register: home_dirs
+
+- name: Extract usernames from home paths
+  ansible.builtin.set_fact:
+    home_users: "{{ home_dirs.files | map(attribute='path') | map('basename') | list }}"
+
+- name: Create filtered list of real users
+  ansible.builtin.set_fact:
+    target_users: "{{ home_users | reject('in', exclude_users) | list }}"
+
+- name: Debug - show users
+  ansible.builtin.debug:
+    msg: "Target users: {{ target_users }}"
+
+- name: Get ownership info for each user
+  ansible.builtin.stat:
+    path: "/home/{{ username }}"
+  register: home_owner_info
+  loop: "{{ target_users }}"
+  loop_control:
+    loop_var: username
+
+- name: Set fact with correct UIDs and GIDs
+  ansible.builtin.set_fact:
+    user_owners: "{{ user_owners | default({}) | combine({owner_item.username: {'uid': owner_item.stat.uid, 'gid': owner_item.stat.gid}}) }}"
+  loop: "{{ home_owner_info.results }}"
+  loop_control:
+    loop_var: owner_item
+  when: owner_item.stat.exists
+  no_log: true
+
+# ------------------------------------------------------------------------------
+# Create ~/.kube for all users (needed by aliases AND kubeconfigs)
+# ------------------------------------------------------------------------------
+- name: Create .kube directory for users
+  ansible.builtin.file:
+    path: "/home/{{ user_item }}/.kube"
+    state: directory
+    owner: "{{ user_owners[user_item].uid | default(user_item) }}"
+    group: "{{ user_owners[user_item].gid | default(user_item) }}"
+    mode: '0700'
+  loop: "{{ target_users }}"
+  loop_control:
+    loop_var: user_item
+
+# ==============================================================================
+# Deploy aliases (OpenShift)
+# ==============================================================================
 - name: Deploy OpenShift/Kubernetes aliases to users
   block:
-    - name: Get list of home directories
-      ansible.builtin.find:
-        paths: /home
-        file_type: directory
-        hidden: false
-      register: home_dirs
-
-    - name: Extract usernames from home paths
-      ansible.builtin.set_fact:
-        home_users: "{{ home_dirs.files | map(attribute='path') | map('basename') | list }}"
-
-    - name: Create filtered list of real users
-      ansible.builtin.set_fact:
-        target_users: "{{ home_users |
-          reject('in', exclude_users) |
-          list }}"
-
-    - name: Debug - show users that will get aliases
-      ansible.builtin.debug:
-        msg: "Target users: {{ target_users }}"
-
-    # Get UID/GID from home directory for LDAP/AD users without local accounts
-    - name: Get ownership info for each user
-      ansible.builtin.stat:
-        path: "/home/{{ username }}"
-      register: home_owner_info
-      loop: "{{ target_users }}"
-      loop_control:
-        loop_var: username
-
-    # Store both UID and GID in a dictionary for later use
-    - name: Set fact with correct UIDs and GIDs
-      ansible.builtin.set_fact:
-        user_owners: "{{ user_owners | default({}) | combine({owner_item.username: {'uid': owner_item.stat.uid, 'gid': owner_item.stat.gid}}) }}"
-      loop: "{{ home_owner_info.results }}"
-      loop_control:
-        loop_var: owner_item
-      when: owner_item.stat.exists
-      no_log: true
-
-    # Deploy main alias file with correct owner/group from home directory
     - name: Deploy aliases to existing users
       ansible.builtin.template:
         src: bash_aliases_ocp.j2
@@ -65,7 +80,6 @@
       vars:
         user_item: ""
 
-    # Ensure .bashrc sources our alias file
     - name: Ensure aliases are sourced in existing users' .bashrc
       ansible.builtin.lineinfile:
         path: "/home/{{ user_item }}/.bashrc"
@@ -87,18 +101,6 @@
         create: true
         mode: '0600'
 
-    # Create .kube directory with same ownership as home directory
-    - name: Create .kube directory for users if it doesn't exist
-      ansible.builtin.file:
-        path: "/home/{{ user_item }}/.kube"
-        state: directory
-        owner: "{{ user_owners[user_item].uid | default(user_item) }}"
-        group: "{{ user_owners[user_item].gid | default(user_item) }}"
-        mode: '0700'
-      loop: "{{ target_users }}"
-      loop_control:
-        loop_var: user_item
-
     - name: Summary of deployed aliases
       ansible.builtin.debug:
         msg:
@@ -108,12 +110,13 @@
           - "   Run 'source ~/.bashrc' or log out/in to activate"
       when: alias_deploy.changed
 
-  when: ocp_login | default(false)
+  when: >
+    (ocp_login | default(false) | bool) or
+    (k8s_login | default(false) | bool)
 
 # ==============================================================================
-# STARSIP PROMPT CONFIGURATION
+# Deploy Starship
 # ==============================================================================
-
 - name: Deploy Starship prompt configuration
   block:
     - name: Ensure .config directory exists for users
@@ -159,4 +162,24 @@
           - "   New users will get config from /etc/skel"
       when: starship_deploy.changed
 
-  when: starship_config
+  when: starship_config | default(false) | bool
+
+# ==============================================================================
+# Deploy kubeconfigs
+# ==============================================================================
+- name: Deploy Kubernetes OIDC kubeconfigs to users
+  block:
+    - name: Ensure /etc/skel/.kube exists
+      ansible.builtin.file:
+        path: /etc/skel/.kube
+        state: directory
+        mode: '0700'
+
+    - name: Deploy kubeconfigs to users
+      ansible.builtin.include_tasks: deploy_kubeconfig.yaml
+      loop: "{{ k8s_clusters | dict2items }}"
+      loop_control:
+        loop_var: cluster_item
+        label: "{{ cluster_item.key }}"
+      no_log: true
+  when: k8s_login | default(false) | bool

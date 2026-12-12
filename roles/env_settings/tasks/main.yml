@@ -80,15 +80,18 @@
 
 # This is where everything else is installed
 - name: Add other software
-  include_tasks:
+  ansible.builtin.include_tasks:
     file: "{{ item }}"
   loop: "{{ query('fileglob', role_path ~ '/files/*.yaml') }}"
-  # Vynecháme proxy.yaml a subscription.yaml
+  loop_control:
+    label: "{{ item | basename }}"
   when: >-
     'proxy.yaml' not in item and
     'subscription.yaml' not in item and
     'ad-integration.yaml' not in item
-  no_log: true
+
+- name: Deploy user profile
+  include_tasks: user_profile.yaml
 
 - name: "Check if font Sacramento exists"
   ansible.builtin.stat:

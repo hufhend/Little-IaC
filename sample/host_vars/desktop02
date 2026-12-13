@@ -1,7 +1,7 @@
 ---
 role: worker
 ing_priority: 200
-cron: K8s
+cron: true
 mntd: "27"
 first_disk:  none
 second_disk: none
@@ -31,4 +31,3 @@ addition_cron:
     minute: "00"
     hour: "*/6"
     job: "/home/hufhendr/scr/etcd-backup.sh"
-    

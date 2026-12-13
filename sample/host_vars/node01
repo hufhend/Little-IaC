@@ -3,7 +3,7 @@
 role: worker
 ing_state: BACKUP
 ing_priority: 70
-cron: K8s
+cron: true
 mntd: "01"
 # keepalived: false
 desktop: true

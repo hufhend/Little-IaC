@@ -4,7 +4,7 @@
 #   begin     : Sun 01 Mar 2026
 #   copyright : (c) 2026 Václav Dvorský
 #   email     : hufhendr@gmail.com
-#   $Id: .bash_aliases_ocp, v1.30 11/04/2026
+#   $Id: .bash_aliases_ocp, v1.40 13/12/2026
 #   ****************************************
 #
 #   --------------------------------------------------------------------
@@ -87,26 +87,23 @@ ocl-{{ cluster_id }}-status() {
 {% for cluster_id, cluster in k8s_clusters.items() %}
 
 # ==============================================================================
-# KUBERNETES CLUSTER {{ cluster_id }} (classic via kubeconfig)
+# KUBERNETES CLUSTER {{ cluster_id }} (via k8s-login)
 # ==============================================================================
 
 ocl-{{ cluster_id }}() {
     export KUBECONFIG=~/.kube/{{ cluster.config }}
-    echo "{{ cluster.emoji }} Kubernetes {{ cluster.name }}"
-{% if cluster.region is defined %}
-    echo "🌍 Region: {{ cluster.region }}"
-{% endif %}
-{% if cluster.environment is defined %}
-    echo "🏷️  Environment: {{ cluster.environment }}"
-{% endif %}
-    echo "📋 Config: {{ cluster.config }}"
-    kubectl cluster-info 2>/dev/null || echo "⚠️  Not connected or cluster unavailable"
+    export K8S_CLUSTER_NAME="{{ cluster_id }}"
+    export K8S_CLUSTER_CONFIG="{{ cluster.config }}"
+    export K8S_CLUSTER_REGION="{{ cluster.region }}"
+    export K8S_CLUSTER_ENVIRONMENT="{{ cluster.environment }}"
+    k8s-login
 }
 
 ocl-{{ cluster_id }}-status() {
     export KUBECONFIG=~/.kube/{{ cluster.config }}
-    echo "{{ cluster.emoji }} Kubernetes {{ cluster.name }} - Status check"
-    kubectl cluster-info 2>/dev/null || echo "⚠️  Not connected or cluster unavailable"
+    export K8S_CLUSTER_NAME="{{ cluster_id }}"
+    export K8S_CLUSTER_CONFIG="{{ cluster.config }}"
+    k8s-login --status
 }
 {% endfor %}
 
@@ -121,7 +118,7 @@ alias kube-clear='unset KUBECONFIG'
 # List available kubeconfigs
 kube-list() {
     echo "📁 Available kubeconfigs:"
-    local configs=($(ls ~/.kube/config_* ~/.kube/config-* 2>/dev/null))
+    local configs=($(ls ~/.kube/*config* ~/.kube/*.config 2>/dev/null))
     if [ ${#configs[@]} -eq 0 ]; then
         echo "   No kubeconfigs found"
     else
@@ -137,7 +134,7 @@ alias kube-current='echo "📋 Current KUBECONFIG: ${KUBECONFIG:-~/.kube/config}
 
 # Switch between kubeconfigs
 kube-switch() {
-    local configs=($(ls ~/.kube/config_* ~/.kube/config-* 2>/dev/null))
+    local configs=($(ls ~/.kube/*config* ~/.kube/*.config 2>/dev/null))
 
     if [ ${#configs[@]} -eq 0 ]; then
         echo "❌ No kubeconfigs found in ~/.kube/"
@@ -195,6 +192,25 @@ _kube_namespaces()
   COMPREPLY=( $(compgen -W "- $(kubectl get namespaces -o=jsonpath='{range .items[*].metadata.name}{@}{"\n"}{end}')" -- $curr_arg ) );
 }
 complete -F _kube_namespaces kubens kns
+
+# ==============================================================================
+# POD DIAGNOSTICS
+# ==============================================================================
+
+# All pods that are not Running or Succeeded
+alias pods-broken='kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded'
+
+# Pods in CrashLoopBackOff / Error / ImagePullBackOff
+alias pods-crash='kubectl get pods -A | grep -E "CrashLoopBackOff|Error|ImagePullBackOff|ErrImagePull"'
+
+# Pods sorted by restart count (most restarted first)
+alias pods-restarts='kubectl get pods -A --sort-by=.status.containerStatuses[0].restartCount'
+
+# All events, newest first
+alias events='kubectl get events -A --sort-by=.lastTimestamp'
+
+# Warning events, newest first
+alias events-warn='kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp'
 
 # ==============================================================================
 # QUICK KUBERNETES COMMANDS

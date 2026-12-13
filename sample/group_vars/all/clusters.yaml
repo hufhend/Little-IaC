@@ -1,0 +1,178 @@
+# ==============================================================================
+# KUBERNETES / OPENSHIFT CLUSTERS — EXAMPLE CONFIGURATION
+# ------------------------------------------------------------------------------
+# HOW TO USE:
+#   1. Copy to inventory/group_vars/all.yml (or host_vars/<host>.yml)
+#   2. Uncomment the section you need
+#   3. Replace example.com and change-me-*-secret with real values
+#   4. Enable in defaults/main.yml: k8s_login: true / ocp_login: true
+# ==============================================================================
+
+# OIDC / Dex settings - shared across all k8s clusters
+k8s_oidc_client_id: 'authclient.example.local'
+k8s_oidc_scopes:
+  - email
+  - profile
+  - groups
+k8s_grant_type: 'password'
+k8s_insecure_skip_tls_verify: true
+
+# ==============================================================================
+# K8S CLUSTERS
+# -----------------------------------------------------------------------------
+# url     = API server (full URL, no port - matches real kubeconfigs)
+# dex     = OIDC issuer (derived from url: kubeapi -> dex, can be overridden)
+# secret  = OIDC client secret (per-cluster, differs!)
+# config  = filename in ~/.kube/ (no path)
+# ==============================================================================
+
+# k8s_clusters:
+#   # Development environment
+#   dev:
+#     emoji: '🔵'
+#     name: 'Development'
+#     url: 'https://kubeapi.dev-cluster.example.com'
+#     # dex: 'https://dex.dev-cluster.example.com'   # optional override
+#     config: 'dev.config'
+#     secret: 'change-me-dev-secret'
+#     environment: 'development'
+#     region: 'eu-central-1'
+#     description: 'Development cluster for testing'
+#     starship:
+#       style: 'green'
+#       # symbol: '☸️ '
+#     type: 'kubernetes'
+#
+#   # Test environment
+#   test:
+#     emoji: '🟢'
+#     name: 'Test'
+#     url: 'https://kubeapi.test-cluster.example.com'
+#     config: 'test.config'
+#     secret: 'change-me-test-secret'
+#     environment: 'testing'
+#     region: 'eu-central-1'
+#     description: 'Experimental features and testing'
+#     starship:
+#       style: 'green'
+#     type: 'kubernetes'
+#
+#   # Staging environment
+#   staging:
+#     emoji: '🟡'
+#     name: 'Staging'
+#     url: 'https://kubeapi.staging-cluster.example.com'
+#     config: 'staging.config'
+#     secret: 'change-me-staging-secret'
+#     environment: 'staging'
+#     region: 'eu-central-1'
+#     description: 'Pre-production validation'
+#     starship:
+#       style: 'yellow'
+#     type: 'kubernetes'
+#
+#   # Production environment
+#   prod:
+#     emoji: '🔴'
+#     name: 'Production'
+#     url: 'https://kubeapi.prod-cluster.example.com'
+#     config: 'prod.config'
+#     secret: 'change-me-prod-secret'
+#     environment: 'production'
+#     region: 'eu-central-1'
+#     description: 'Live production traffic'
+#     starship:
+#       style: 'bright-red'
+#     type: 'kubernetes'
+#
+#   # Disaster Recovery
+#   dr:
+#     emoji: '🟣'
+#     name: 'Disaster Recovery'
+#     url: 'https://kubeapi.dr-cluster.example.com'
+#     config: 'dr.config'
+#     secret: 'change-me-dr-secret'
+#     environment: 'dr'
+#     region: 'eu-west-1'
+#     description: 'Backup and DR site'
+#     starship:
+#       style: 'magenta'
+#     type: 'kubernetes'
+
+# ==============================================================================
+# OPENSHIFT CLUSTERS (ocp-login)
+# ------------------------------------------------------------------------------
+# Note: OIDC for OCP is configured in ocp-login script, not here.
+#       No `secret` needed — ocp-login handles auth.
+# ==============================================================================
+
+# ocp_clusters:
+#   # Development environment
+#   dev:
+#     emoji: '🔵'
+#     name: 'Development'
+#     url: 'https://api.dev-cluster.example.com:6443'
+#     config: 'config_ocp_dev'
+#     environment: 'development'
+#     region: 'eu-central-1'
+#     description: 'Development cluster for testing'
+#     starship:
+#       style: 'blue'
+#       # symbol: '⛵ '
+#     type: 'openshift'
+#
+#   # Test environment
+#   test:
+#     emoji: '🟢'
+#     name: 'Test'
+#     url: 'https://api.test-cluster.example.com:6443'
+#     config: 'config_ocp_test'
+#     environment: 'testing'
+#     region: 'eu-central-1'
+#     description: 'Experimental features and testing'
+#     starship:
+#       style: 'green'
+#       # symbol: '⛵ '
+#     type: 'openshift'
+#
+#   # Staging environment
+#   staging:
+#     emoji: '🟡'
+#     name: 'Staging'
+#     url: 'https://api.staging-cluster.example.com:6443'
+#     config: 'config_ocp_staging'
+#     environment: 'staging'
+#     region: 'eu-central-1'
+#     description: 'Pre-production validation'
+#     starship:
+#       style: 'yellow'
+#       # symbol: '⛵ '
+#     type: 'openshift'
+#
+#   # Production environment
+#   prod:
+#     emoji: '🔴'
+#     name: 'Production'
+#     url: 'https://api.prod-cluster.example.com:6443'
+#     config: 'config_ocp_prod'
+#     environment: 'production'
+#     region: 'eu-central-1'
+#     description: 'Live production traffic'
+#     starship:
+#       style: 'red'
+#       # symbol: '⛵ '
+#     type: 'openshift'
+#
+#   # Disaster Recovery
+#   dr:
+#     emoji: '🟣'
+#     name: 'Disaster Recovery'
+#     url: 'https://api.dr-cluster.example.com:6443'
+#     config: 'config_ocp_dr'
+#     environment: 'dr'
+#     region: 'eu-west-1'
+#     description: 'Backup and DR site'
+#     starship:
+#       style: 'magenta'
+#       # symbol: '⛵ '
+#     type: 'openshift'

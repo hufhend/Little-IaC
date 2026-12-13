@@ -84,7 +84,7 @@ symbol = "{{ cluster.starship.symbol | default('⛵ ') }}"
 
 # {{ cluster.name }} ({{ cluster_id }}) - K8s
 [[kubernetes.contexts]]
-context_pattern = ".*{{ cluster.url | replace('https://api.', '') | replace(':6443', '') | split('.') | first }}.*"
+context_pattern = ".*{{ cluster_id }}.*"
 context_alias = "{{ cluster.name }}"
 style = "{{ cluster.starship.style }}"
 symbol = "{{ cluster.starship.symbol | default('⛵ ') }}"

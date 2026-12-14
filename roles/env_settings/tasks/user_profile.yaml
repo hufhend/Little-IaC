@@ -172,3 +172,26 @@
         loop_var: cluster_item
         label: "{{ cluster_item.key }}"
       no_log: true
+
+# ==============================================================================
+# Deploy README
+# ==============================================================================
+- name: Deploy user README
+  when: usr_readme | default(false) | bool
+  block:
+    - name: Deploy README to existing users
+      ansible.builtin.template:
+        src: README.txt.j2
+        dest: "/home/{{ user_item }}/README.txt"
+        owner: "{{ env_settings_user_owners[user_item].uid | default(user_item) }}"
+        group: "{{ env_settings_user_owners[user_item].gid | default(user_item) }}"
+        mode: "0644"
+      loop: "{{ env_settings_target_users }}"
+      loop_control:
+        loop_var: user_item
+
+    - name: Deploy README to /etc/skel
+      ansible.builtin.template:
+        src: README.txt.j2
+        dest: /etc/skel/README.txt
+        mode: "0644"

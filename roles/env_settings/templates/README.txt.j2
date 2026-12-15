@@ -1,0 +1,118 @@
+# {{ ansible_managed_header }}
+# {{ ansible_managed_warning }}
+#
+# Generated for: {{ user_item | default("skeleton", true) }}
+
+{# Guard: ensure cluster dicts are defined even if not configured #}
+{% if ocp_clusters is not defined %}
+    {% set ocp_clusters = {} %}
+{% endif %}
+{% if k8s_clusters is not defined %}
+    {% set k8s_clusters = {} %}
+{% endif %}
+
+=============================
+  WELCOME TO TOOLBOX
+=============================
+{% if user_item and user_item != "" %}
+Hi {{ user_item }},
+{% else %}
+Hi,
+{% endif %}
+
+you are on ToolBox, which is currently being handed over to production, but is
+still in the handover phase. To use it fully, you need Linux skills. Those are a
+prerequisite and we do not provide any technical support to replace them.
+
+Why ToolBox? Quite simply because this isn’t a jump server. It’s actually an
+operational machine designed to manage cluster environments. It has everything
+it needs and all the tools required for this. That’s why it’s called ToolBox.
+
+=============================
+  RULES OF USE
+=============================
+
+1. JUST PASSING THROUGH
+   You’re not in a national park here, where you can just throw away a
+   sweet wrapper and nothing will happen to you. Behave accordingly.
+
+2. SHARED RESOURCES
+   Disk space, processor power and memory are limited. If you make excessive
+   use of these resources, we will restrict your access without prior warning.
+   This applies especially to disk space. You can upload a 10GB file, but
+   clean it up yourself in the evening.
+
+3. NO BACKUPS
+   ToolBox is not backed up. Your data is your responsibility - back it up
+   yourself, wherever you need.
+
+4. YOUR CREDENTIALS = YOUR RESPONSIBILITY
+   Do not share your credentials, tokens or kubeconfigs. Whoever gets your
+   token acts in your name.
+
+5. NO LONG-RUNNING PRODUCTION JOBS
+   ToolBox is not a production environment. Terminate long-running processes.
+   Do not wait for someone else to do it for you.
+
+6. RESPECT OTHERS
+   Behave so that others will want to share the environment with you tomorrow.
+
+7. RULES MAY CHANGE
+   Rules may change. Violations may lead to access termination.
+
+=============================
+  CLUSTERS - QUICK OVERVIEW
+=============================
+
+Connect to a cluster (will prompt for password, token is cached):
+{% if ocp_clusters is defined and ocp_clusters | length > 0 %}
+OpenShift:
+{% for cluster_id, cluster in ocp_clusters.items() %}
+  {{ "%-22s" | format("ocl-" ~ cluster_id) }}{{ cluster.name }}
+{% endfor %}
+{% endif %}
+{% if k8s_clusters is defined and k8s_clusters | length > 0 %}
+Kubernetes:
+{% for cluster_id, cluster in k8s_clusters.items() %}
+  {{ "%-22s" | format("ocl-" ~ cluster_id) }}{{ cluster.name }}
+{% endfor %}
+{% endif %}
+
+Cluster status without login:
+  ocl-<cluster>-status
+
+Kubeconfig management:
+  kube-list             List available kubeconfigs
+  kube-switch           Interactively switch kubeconfig
+  kube-test             Test current connection
+  kube-show             Show current KUBECONFIG
+
+Login / logout:
+  k8s-login --status    Check Kubernetes connection status
+  k8s-login --force     Clear token cache and force re-login
+  k8s-login --help      Show help
+  ocp-login --status    Check OpenShift connection status
+  ocp-login --help      Show help
+
+After alias changes:
+  source ~/.bashrc
+
+=============================
+  TIPS
+=============================
+
+- Kubeconfigs are in ~/.kube/<cluster>-cnis.config
+- Tokens are cached in ~/.kube/cache/oidc-login/
+- If a cluster behaves unexpectedly, try:
+    k8s-login --force
+- For a quick overview of clusters, use:
+    kube-list
+
+=============================
+  DOCUMENTATION AND SUPPORT
+=============================
+
+Documentation: {{ user_readme_docs_url | default("https://wiki.example.com/cnis") }}
+Support:       {{ user_readme_support | default("contact your supervisor") }}
+
+Good luck and happy working!

@@ -177,7 +177,7 @@
 # Deploy README
 # ==============================================================================
 - name: Deploy user README
-  when: usr_readme | default(false) | bool
+  when: user_readme | default(false) | bool
   block:
     - name: Deploy README to existing users
       ansible.builtin.template:
@@ -195,3 +195,5 @@
         src: README.txt.j2
         dest: /etc/skel/README.txt
         mode: "0644"
+      vars:
+        user_item: ""

@@ -74,6 +74,7 @@ starship_skel_dest: "/etc/skel/.config/starship.toml"
 
 ocp_login: false
 k8s_login: false
+user_readme: false
 
 # Message of the Day (MOTD) settings
 motd: false

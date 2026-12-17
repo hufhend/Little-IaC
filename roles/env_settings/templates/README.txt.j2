@@ -105,15 +105,20 @@ Login / logout:
 =============================
 
 {% if k8s_clusters is defined and k8s_clusters | length > 0 %}
-- Kubeconfigs are in ~/.kube/<cluster>.config
+- Kubeconfigs are in ~/.kube/ (look for *.config files)
 - Tokens are cached in ~/.kube/cache/oidc-login/
 - If a cluster behaves unexpectedly, try:
     k8s-login --force
 - For a quick overview of clusters, use:
     kube-list
 {% endif %}
+- You don’t have to keep typing kubectl, try:
+    k
+- Where possible, we have set up Bash completion
 - To switch the namespace context, use:
-    kubens
+    kubens or kns
+- Learn how to encrypt – we’ve got some handy tools:
+    age
 - To see recent events (warnings included), use:
     events-warn
 - To find broken or crashing pods, use:

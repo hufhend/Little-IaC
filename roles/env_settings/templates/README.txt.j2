@@ -1,7 +1,5 @@
 # {{ ansible_managed_header }}
 # {{ ansible_managed_warning }}
-#
-# Generated for: {{ user_item | default("skeleton", true) }}
 
 {# Guard: ensure cluster dicts are defined even if not configured #}
 {% if ocp_clusters is not defined %}
@@ -10,30 +8,33 @@
 {% if k8s_clusters is not defined %}
     {% set k8s_clusters = {} %}
 {% endif %}
-
 =============================
   WELCOME TO TOOLBOX
 =============================
+
 {% if user_item and user_item != "" %}
 Hi {{ user_item }},
 {% else %}
-Hi,
+Welcome,
 {% endif %}
 
-you are on ToolBox, which is currently being handed over to production, but is
-still in the handover phase. To use it fully, you need Linux skills. Those are a
-prerequisite and we do not provide any technical support to replace them.
+{{ user_readme_welcome | default(
+"you are on ToolBox, which is currently being handed over to production, but is
+still in the handover phase. To use it fully, you need Linux skills. Those are
+a prerequisite and we do not provide any technical support to replace them.
 
 Why ToolBox? Quite simply because this isn’t a jump server. It’s actually an
 operational machine designed to manage cluster environments. It has everything
-it needs and all the tools required for this. That’s why it’s called ToolBox.
+it needs and all the tools required for this. That’s why it’s called ToolBox."
+) }}
 
 =============================
   RULES OF USE
 =============================
 
-1. JUST PASSING THROUGH
-   You’re not in a national park here, where you can just throw away a
+{{ user_readme_rules | default(
+"1. JUST PASSING THROUGH
+   You're not in a national park here, where you can just throw away a
    sweet wrapper and nothing will happen to you. Behave accordingly.
 
 2. SHARED RESOURCES
@@ -58,13 +59,14 @@ it needs and all the tools required for this. That’s why it’s called ToolBox
    Behave so that others will want to share the environment with you tomorrow.
 
 7. RULES MAY CHANGE
-   Rules may change. Violations may lead to access termination.
+   Rules may change. Violations may lead to access termination."
+) }}
 
 =============================
   CLUSTERS - QUICK OVERVIEW
 =============================
 
-Connect to a cluster (will prompt for password, token is cached):
+Connect to a cluster (will prompt for password):
 {% if ocp_clusters is defined and ocp_clusters | length > 0 %}
 OpenShift:
 {% for cluster_id, cluster in ocp_clusters.items() %}
@@ -88,31 +90,48 @@ Kubeconfig management:
   kube-show             Show current KUBECONFIG
 
 Login / logout:
+{% if k8s_clusters is defined and k8s_clusters | length > 0 %}
   k8s-login --status    Check Kubernetes connection status
   k8s-login --force     Clear token cache and force re-login
   k8s-login --help      Show help
+{% endif %}
+{% if ocp_clusters is defined and ocp_clusters | length > 0 %}
   ocp-login --status    Check OpenShift connection status
   ocp-login --help      Show help
-
-After alias changes:
-  source ~/.bashrc
+{% endif %}
 
 =============================
   TIPS
 =============================
 
-- Kubeconfigs are in ~/.kube/<cluster>-cnis.config
+{% if k8s_clusters is defined and k8s_clusters | length > 0 %}
+- Kubeconfigs are in ~/.kube/<cluster>.config
 - Tokens are cached in ~/.kube/cache/oidc-login/
 - If a cluster behaves unexpectedly, try:
     k8s-login --force
 - For a quick overview of clusters, use:
     kube-list
+{% endif %}
+- To switch the namespace context, use:
+    kubens
+- To see recent events (warnings included), use:
+    events-warn
+- To find broken or crashing pods, use:
+    pods-broken
+    pods-crash
+- Have a look at the other tools we have here, try:
+    ls /usr/local/bin
+- Is there anything missing here that you’d like to add?
+    Write your own script and commit it to this repository
+    https://github.com/hufhend/Little-IaC
 
 =============================
   DOCUMENTATION AND SUPPORT
 =============================
 
-Documentation: {{ user_readme_docs_url | default("https://wiki.example.com/cnis") }}
-Support:       {{ user_readme_support | default("contact your supervisor") }}
+Documentation:
+  {{ user_readme_docs_url | default("https://github.com/hufhend/Little-IaC/tree/master/roles/cloud_tools") }}
+Support:
+  {{ user_readme_support | default("contact your supervisor") }}
 
 Good luck and happy working!

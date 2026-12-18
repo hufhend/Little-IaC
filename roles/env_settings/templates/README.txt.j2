@@ -1,6 +1,5 @@
 # {{ ansible_managed_header }}
 # {{ ansible_managed_warning }}
-
 {# Guard: ensure cluster dicts are defined even if not configured #}
 {% if ocp_clusters is not defined %}
     {% set ocp_clusters = {} %}
@@ -8,6 +7,7 @@
 {% if k8s_clusters is not defined %}
     {% set k8s_clusters = {} %}
 {% endif %}
+
 =============================
   WELCOME TO TOOLBOX
 =============================

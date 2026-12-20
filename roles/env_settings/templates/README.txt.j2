@@ -109,8 +109,6 @@ Login / logout:
 - Tokens are cached in ~/.kube/cache/oidc-login/
 - If a cluster behaves unexpectedly, try:
     k8s-login --force
-- For a quick overview of clusters, use:
-    kube-list
 {% endif %}
 - You don’t have to keep typing kubectl, try:
     k
@@ -126,6 +124,8 @@ Login / logout:
     pods-crash
 - Have a look at the other tools we have here, try:
     ls /usr/local/bin
+- To switch an older helm, try:
+    binenv local helm 3.17.0
 - Is there anything missing here that you’d like to add?
     Write your own script and commit it to this repository
     https://github.com/hufhend/Little-IaC

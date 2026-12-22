@@ -65,9 +65,12 @@
             mode: "0644"
             force: true
 
-        - name: Import GPG public key
-          ansible.builtin.command:
-            cmd: gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys A6310ACC4672475C
+        - name: Ensure GPG key for AWS CLI is present
+          ansible.builtin.shell: |
+            set -euo pipefail
+            curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xA6310ACC4672475C" | gpg --import
+          args:
+            executable: /bin/bash
           changed_when: false
 
         - name: Download {{ app_name }} installer
@@ -79,7 +82,7 @@
 
         - name: Verify GPG signature
           ansible.builtin.command:
-            cmd: gpg --verify {{ install_dir }}/awscliv2.sig {{ install_dir }}/awscliv2.zip
+            cmd: gpg --no-auto-key-retrieve --verify {{ install_dir }}/awscliv2.sig {{ install_dir }}/awscliv2.zip
           register: gpg_verify_result
           changed_when: false
           failed_when: gpg_verify_result.rc != 0

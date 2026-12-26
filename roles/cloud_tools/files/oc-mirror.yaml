@@ -138,9 +138,13 @@
             mode: "0644"
             force: true
 
-        - name: Download GPG public key
-          ansible.builtin.command:
-            cmd: gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 199E2F91FD431D51
+        - name: Import Red Hat GPG public key
+          ansible.builtin.shell: |
+            set -euo pipefail
+            curl -fsSL "https://access.redhat.com/security/data/fd431d51.txt" | gpg --import
+          args:
+            executable: /bin/bash
+          changed_when: false
 
         - name: Verify GPG signature
           ansible.builtin.command:

@@ -1,128 +1,77 @@
+# kubectl is the official command-line tool for interacting with Kubernetes clusters
 ---
-- name: Package Variable Setting
+- name: Kubectl Variable Setting
   ansible.builtin.set_fact:
     app: "kubectl"
     app_name: "Kubectl"
+    version: "{{ kubectl_version | default('', true) }}"
 
-- name: Set up cloud management utilities
+- name: Install
   block:
-  # Kubernetes command-line tool
-  - name: Install {{ app_name }}
-    command: "{{ app_dir }}/binenv install {{ app }}"
-    args:
-      creates: "{{ app_dir }}/{{ app }}"
+    # Determine the latest available version from the binenv index
+    - name: Get available {{ app_name }} versions
+      ansible.builtin.command: "{{ app_dir }}/binenv versions {{ app }}"
+      register: binenv_versions_raw
+      changed_when: false
 
-  - name: Create link to {{ app_name }}
-    ansible.builtin.file:
-      src: /usr/local/bin/kubectl
-      dest: /usr/bin/kubectl
-      state: link
-    when: role == 'master' or role == 'combi' or ansible_facts["distribution"] == "RedHat"
-    ignore_errors: true
+    - name: Set latest version
+      ansible.builtin.set_fact:
+        latest_version: >-
+          {{ binenv_versions_raw.stdout
+            | regex_replace('\x1b\[[0-9;]*m', '')
+            | regex_findall('(?m)^' ~ (app | regex_escape) ~ ':\s+(\S+)')
+            | first }}
 
-  # Generate completion script
-  - name: Check if completion script exists
-    stat:
-      path: "/etc/bash_completion.d/{{ app }}"
-    register: completion_script_stat
+    # Use the explicit input if provided, otherwise fall back to latest
+    - name: Use latest version if version is empty
+      ansible.builtin.set_fact:
+        version: "{{ latest_version }}"
+      when: version | default('') | length == 0
 
-  - block:
-      - name: Generate completion script
-        command: "{{ app_dir }}/{{ app }} completion bash"
-        register: completion_script
-        changed_when: false
+    - name: Fail if {{ app }} is not available
+      ansible.builtin.fail:
+        msg: "{{ app_name }} v{{ version }} not in binenv index (latest: v{{ latest_version }})"
+      when: version not in (binenv_versions_raw.stdout | regex_replace('\x1b\[[0-9;]*m', ''))
 
-      - name: Save completion script
-        copy:
-          content: "{{ completion_script.stdout }}"
-          dest: "/etc/bash_completion.d/{{ app }}"
-          mode: "0644"
-    when: not completion_script_stat.stat.exists
+    # Download the requested version (binenv does not switch the active version)
+    - name: Install {{ app }}
+      ansible.builtin.command:
+        argv:
+          - "{{ app_dir }}/binenv"
+          - install
+          - "{{ app }}"
+          - "{{ version }}"
 
-  # Create local customizations
-  - name: Remove alias for {{ app_name }}
-    ansible.builtin.lineinfile:
-      path: "/home/{{ ansible_user }}/.bashrc"
-      line: "alias k='/usr/bin/kubectl'"
-      state: absent
+    # For backward compatibility
+    - name: Create link to {{ app_name }}
+      ansible.builtin.file:
+        src: /usr/local/bin/kubectl
+        dest: /usr/bin/kubectl
+        state: link
+      when: role == 'master' or role == 'combi' or ansible_facts["distribution"] == "RedHat"
+      ignore_errors: true
 
-  - name: Add alias for {{ app_name }}
-    ansible.builtin.lineinfile:
-      path: "/home/{{ ansible_user }}/.bashrc"
-      line: "alias k='/usr/local/bin/kubectl'"
-      create: yes
+    # Generate completion script
+    - name: Generate completion script
+      ansible.builtin.command:
+        argv:
+          - "{{ app_dir }}/{{ app }}"
+          - completion
+          - bash
+      register: completion_script
+      changed_when: false
 
-  - name: Add completion for alias k
-    ansible.builtin.lineinfile:
-      path: "/home/{{ ansible_user }}/.bashrc"
-      line: "complete -F __start_kubectl k"
-      create: true
+    - name: Save completion script
+      ansible.builtin.copy:
+        content: "{{ completion_script.stdout }}"
+        dest: "/etc/bash_completion.d/{{ app }}"
+        mode: "0644"
 
-  - name: Create a kube directory
-    ansible.builtin.file:
-      path: "/home/{{ ansible_user }}/.kube"
-      state: directory
-      owner: "{{ ansible_user }}"
-      group: "{{ ansible_user }}"
-      mode: '0700'
-
-  - name: Check if kubeconfig exists
-    stat:
-      path: "{{ kubeconfig_source_path | default('~/.kube/config') }}"
-    register: kubeconfig_src_check
-    delegate_to: localhost
-    run_once: true
-    ignore_errors: yes
-    become: no
-
-  - name: Get local hostname
-    local_action: command hostname
-    ignore_errors: yes
-    become: no
-    register: local_hostname
-
-  - name: Copy kubeconfig to remote servers
-    ansible.builtin.copy:
-      src: "{{ kubeconfig_source_path | default('~/.kube/config') }}"
-      dest: "/home/{{ ansible_user }}/.kube/config"
-      owner: "{{ ansible_user }}"
-      group: "{{ ansible_user }}"
-      mode: '0600'
-      remote_src: false
-    when:
-      - local_hostname.stdout != ansible_facts["hostname"]
-      - kubeconfig_src_check.stat.exists | default(false)
-
-  # - name: Remove kubeconfig from remote servers
-  #   ansible.builtin.file:
-  #     path: "/home/{{ ansible_user }}/.kube/config"
-  #     state: absent
-  #   when:
-  #     - local_hostname.stdout != ansible_facts["hostname"]
-  #   ignore_errors: yes
-  #   register: kubeconfig_removed
-
-  # Show installed version
-  - name: Check {{ app_name }} version
-    command: "{{ app_dir }}/{{ app }} version --client"
-    register: "install_result"
-    changed_when: false
-    ignore_errors: true
-
-  - name: Extract and clean version
-    set_fact:
-      kubectl_version: "{{ (install_result.stdout | regex_search('Client Version: v?([0-9]+\\.[0-9]+\\.[0-9]+)', '\\1')) | first }}"
-
-  - name: Parse kustomize version number
-    set_fact:
-      kustomize_version: "{{ (install_result.stdout | regex_search('Kustomize Version: v?([0-9]+\\.[0-9]+\\.[0-9]+)', '\\1')) | default(['unknown'], true) | first }}"
-
-  - name: Show {{ app_name }} versions
-    ansible.builtin.debug:
-      msg:
-      - "{{ app_name }} version is {{ kubectl_version }}"
-      - "Kustomize: {{ kustomize_version }}"
+    # Show installed version
+    - name: Show {{ app_name }} version
+      ansible.builtin.debug:
+        msg: "{{ app_name }} v{{ version }} is installed."
 
   when:
-    - (role in ['combi', 'master', 'worker']) or kubectl
-    - kubectl and (binenv | default(false))
+    - kubectl | default(false) | bool
+    - binenv | default(false) | bool
